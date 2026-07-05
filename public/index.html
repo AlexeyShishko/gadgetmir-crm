@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ООО «ГаджетМир» — CRM</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-light: #818cf8;
+      --primary-dark: #4f46e5;
+      --accent: #06b6d4;
+      --bg: #0f172a;
+      --bg-glass: rgba(255,255,255,0.08);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: rgba(255,255,255,0.1);
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 16px;
+      --shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+    .bg-animation { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; overflow: hidden; }
+    .bg-animation .orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.4; animation: float 20s ease-in-out infinite; }
+    .bg-animation .orb:nth-child(1) { width: 400px; height: 400px; background: var(--primary); top: -100px; left: -100px; }
+    .bg-animation .orb:nth-child(2) { width: 300px; height: 300px; background: var(--accent); bottom: -50px; right: -50px; animation-delay: -7s; }
+    .bg-animation .orb:nth-child(3) { width: 250px; height: 250px; background: #a855f7; top: 50%; left: 50%; animation-delay: -14s; }
+    @keyframes float { 0%,100%{transform:translate(0,0) scale(1)} 33%{transform:translate(30px,-30px) scale(1.05)} 66%{transform:translate(-20px,20px) scale(0.95)} }
+
+    .auth-wrapper { position: relative; z-index: 10; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+    .auth-card { background: var(--bg-glass); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 24px; padding: 48px 40px; width: 100%; max-width: 440px; box-shadow: var(--shadow); animation: slideUp 0.5s cubic-bezier(0.16,1,0.3,1); }
+    @keyframes slideUp { from{opacity:0;transform:translateY(30px) scale(0.96)} to{opacity:1;transform:translateY(0) scale(1)} }
+    .auth-card .logo { text-align: center; margin-bottom: 32px; }
+    .auth-card .logo .icon { width: 64px; height: 64px; border-radius: 16px; margin: 0 auto 16px; background: linear-gradient(135deg, var(--primary), var(--accent)); display: flex; align-items: center; justify-content: center; font-size: 28px; }
+    .auth-card .logo h1 { font-size: 22px; font-weight: 700; }
+    .auth-card .logo p { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+    .form-group { margin-bottom: 20px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 500; color: var(--text-muted); margin-bottom: 8px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px 16px; border-radius: 12px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text); font-size: 15px; font-family: inherit; transition: all 0.2s; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99,102,241,0.2); }
+    .form-group input::placeholder { color: var(--text-muted); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 24px; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; transition: all 0.2s; }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; width: 100%; }
+    .btn-primary:hover { box-shadow: 0 4px 20px rgba(99,102,241,0.4); transform: translateY(-1px); }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-danger:hover { box-shadow: 0 4px 16px rgba(239,68,68,0.4); }
+    .btn-sm { padding: 6px 14px; font-size: 13px; border-radius: 8px; }
+    .btn-ghost { background: transparent; color: var(--text-muted); }
+    .btn-ghost:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+    .auth-switch { text-align: center; margin-top: 24px; font-size: 14px; color: var(--text-muted); }
+    .auth-switch a { color: var(--primary-light); cursor: pointer; text-decoration: none; font-weight: 500; }
+    .auth-switch a:hover { text-decoration: underline; }
+    .auth-error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: var(--danger); padding: 12px 16px; border-radius: 10px; font-size: 14px; margin-bottom: 20px; display: none; animation: shake 0.4s; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+    .dashboard { position: relative; z-index: 10; }
+    .topbar { position: sticky; top: 0; z-index: 50; background: rgba(15,23,42,0.8); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); padding: 14px 32px; display: flex; justify-content: space-between; align-items: center; }
+    .topbar h1 { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .topbar h1 .icon { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--primary), var(--accent)); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .topbar-right { display: flex; align-items: center; gap: 16px; }
+    .user-badge { display: flex; align-items: center; gap: 10px; background: var(--bg-glass); border: 1px solid var(--border); padding: 8px 16px; border-radius: 12px; font-size: 14px; }
+    .user-badge .avatar { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, var(--primary), var(--accent)); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 24px 32px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 24px; background: var(--bg-glass); border: 1px solid var(--border); border-radius: 14px; padding: 6px; width: fit-content; }
+    .tab { padding: 10px 20px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text-muted); transition: all 0.25s; }
+    .tab:hover { color: var(--text); }
+    .tab.active { background: var(--primary); color: white; box-shadow: 0 2px 12px rgba(99,102,241,0.3); }
+    .card { background: var(--bg-glass); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; animation: fadeIn 0.4s cubic-bezier(0.16,1,0.3,1); }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+    .card h3 { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+    .deal-card { background: var(--bg-glass); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; cursor: pointer; transition: all 0.3s cubic-bezier(0.16,1,0.3,1); animation: fadeIn 0.4s cubic-bezier(0.16,1,0.3,1) backwards; }
+    .deal-card:nth-child(1){animation-delay:.05s} .deal-card:nth-child(2){animation-delay:.1s} .deal-card:nth-child(3){animation-delay:.15s} .deal-card:nth-child(4){animation-delay:.2s} .deal-card:nth-child(5){animation-delay:.25s} .deal-card:nth-child(6){animation-delay:.3s}
+    .deal-card:hover { border-color: var(--primary); transform: translateY(-4px); box-shadow: 0 12px 40px rgba(99,102,241,0.15); }
+    .deal-card h4 { font-size: 16px; font-weight: 600; margin-bottom: 10px; }
+    .deal-card p { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+    .deal-card .amount { font-size: 20px; font-weight: 700; color: var(--accent); margin-top: 10px; }
+    .status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+    .status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+    .status-new { background: rgba(99,102,241,0.15); color: var(--primary-light); } .status-new::before { background: var(--primary-light); }
+    .status-in_progress { background: rgba(245,158,11,0.15); color: var(--warning); } .status-in_progress::before { background: var(--warning); }
+    .status-agreement { background: rgba(34,197,94,0.15); color: var(--success); } .status-agreement::before { background: var(--success); }
+    .status-work_completed { background: rgba(34,197,94,0.2); color: #4ade80; } .status-work_completed::before { background: #4ade80; }
+    .status-deal_disruption { background: rgba(239,68,68,0.15); color: var(--danger); } .status-deal_disruption::before { background: var(--danger); }
+    .status-default { background: rgba(168,85,247,0.15); color: #c084fc; } .status-default::before { background: #c084fc; }
+    .empty { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+    .empty .icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px 16px; text-align: left; }
+    th { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+    td { border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 14px; }
+    tr { transition: background 0.2s; }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 100; align-items: center; justify-content: center; }
+    .modal-overlay.active { display: flex; animation: fadeIn 0.25s; }
+    .modal { background: var(--bg); border: 1px solid var(--border); border-radius: 20px; padding: 32px; max-width: 720px; width: 92%; max-height: 85vh; overflow-y: auto; box-shadow: 0 24px 80px rgba(0,0,0,0.5); animation: modalIn 0.35s cubic-bezier(0.16,1,0.3,1); }
+    @keyframes modalIn { from{opacity:0;transform:scale(0.92) translateY(20px)} to{opacity:1;transform:scale(1) translateY(0)} }
+    .modal h2 { font-size: 22px; font-weight: 700; margin-bottom: 20px; }
+    .section-title { font-size: 14px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 24px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .costs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
+    .cost-item { background: var(--bg-glass); border: 1px solid var(--border); padding: 14px; border-radius: 12px; text-align: center; }
+    .cost-item .label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .cost-item .value { font-size: 18px; font-weight: 700; margin-top: 4px; }
+    .comment { background: var(--bg-glass); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+    .comment .author { font-weight: 600; font-size: 13px; }
+    .comment .text { margin-top: 6px; font-size: 14px; color: var(--text-muted); }
+    .comment .date { font-size: 11px; color: var(--text-muted); margin-top: 6px; opacity: 0.6; }
+    .tab-content { animation: fadeIn 0.35s cubic-bezier(0.16,1,0.3,1); }
+    .share-link { background: var(--bg-glass); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; }
+    .share-link input { flex: 1; background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--accent); font-size: 14px; font-family: monospace; }
+    .share-link input:focus { outline: none; border-color: var(--primary); }
+    /* ===== MOBILE NAV ===== */
+    .mobile-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 60; background: rgba(15,23,42,0.95); backdrop-filter: blur(16px); border-top: 1px solid var(--border); padding: 6px 0 env(safe-area-inset-bottom, 6px); }
+    .mobile-nav .nav-items { display: flex; justify-content: space-around; }
+    .mobile-nav .nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 12px; border-radius: 12px; cursor: pointer; font-size: 10px; color: var(--text-muted); transition: all 0.2s; -webkit-tap-highlight-color: transparent; }
+    .mobile-nav .nav-item.active { color: var(--primary-light); }
+    .mobile-nav .nav-item .nav-icon { font-size: 20px; }
+    .mobile-nav .nav-item.create-btn { position: relative; top: -12px; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); display: flex; align-items: center; justify-content: center; font-size: 24px; color: white; box-shadow: 0 4px 20px rgba(99,102,241,0.5); }
+    .mobile-nav .nav-item.create-btn.active { background: linear-gradient(135deg, var(--primary), var(--accent)); }
+
+    @media (max-width: 768px) {
+      .mobile-nav { display: block; }
+      .container { padding: 16px; padding-bottom: 100px; }
+      .topbar { padding: 10px 16px; }
+      .topbar h1 { font-size: 15px; }
+      .topbar h1 .icon { width: 30px; height: 30px; font-size: 14px; }
+      .costs { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .grid { grid-template-columns: 1fr; }
+      .tabs { display: none; }
+      .share-link { flex-direction: column; align-items: stretch; }
+      .share-link span { text-align: center; font-size: 13px; }
+      .deal-card { padding: 16px; }
+      .deal-card h4 { font-size: 15px; }
+      .deal-card .amount { font-size: 18px; }
+      .modal { width: 100%; max-height: 92vh; border-radius: 20px 20px 0 0; margin-top: auto; padding: 24px 20px; }
+      .modal-overlay { align-items: flex-end; }
+      .modal h2 { font-size: 18px; }
+      .section-title { font-size: 12px; margin: 16px 0 10px; }
+      .cost-item { padding: 10px; }
+      .cost-item .value { font-size: 15px; }
+      .cost-item .label { font-size: 10px; }
+      .form-group input, .form-group select, .form-group textarea { padding: 14px 16px; font-size: 16px; }
+      .auth-card { padding: 32px 24px; border-radius: 20px; }
+      .btn { padding: 14px 24px; min-height: 48px; }
+      .btn-sm { padding: 10px 16px; min-height: 40px; }
+      #tab-create-deal > .card > div[style*="grid"],
+      #tab-create-user > .card > div[style*="grid"] { grid-template-columns: 1fr !important; gap: 12px !important; }
+      table { font-size: 13px; }
+      th, td { padding: 10px 12px; }
+      th { font-size: 11px; }
+      .user-badge { padding: 6px 10px; font-size: 13px; }
+      .user-badge .avatar { width: 28px; height: 28px; font-size: 12px; }
+      #share-block { display: none; }
+      .comment { padding: 12px; }
+      .comment .text { font-size: 13px; }
+      #edit-credit, #edit-labor, #edit-material { font-size: 16px; }
+    }
+    @media (max-width: 400px) {
+      .costs { grid-template-columns: 1fr 1fr; gap: 6px; }
+      .cost-item { padding: 8px 6px; }
+      .cost-item .value { font-size: 14px; }
+      .modal { padding: 20px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-animation"><div class="orb"></div><div class="orb"></div><div class="orb"></div></div>
+
+  <!-- Auth -->
+  <div id="auth-screen" class="auth-wrapper">
+    <div id="auth-login" class="auth-card">
+      <div class="logo">
+        <div class="icon">📱</div>
+        <h1>ООО «ГаджетМир»</h1>
+        <p>CRM-система — Вход в аккаунт</p>
+      </div>
+      <div id="login-error" class="auth-error"></div>
+      <div class="form-group"><label>Email</label><input type="email" id="login-email" placeholder="name@gadgetmir.by" autocomplete="email"></div>
+      <div class="form-group"><label>Пароль</label><input type="password" id="login-password" placeholder="Введите пароль" autocomplete="current-password"></div>
+      <button class="btn btn-primary" onclick="doLogin()">Войти</button>
+      <div class="auth-switch">Нет аккаунта? <a onclick="showAuth('register')">Зарегистрироваться</a></div>
+    </div>
+    <div id="auth-register" class="auth-card" style="display:none">
+      <div class="logo">
+        <div class="icon">📱</div>
+        <h1>Регистрация</h1>
+        <p>Создайте аккаунт сотрудника</p>
+      </div>
+      <div id="register-error" class="auth-error"></div>
+      <div class="form-group"><label>ФИО</label><input type="text" id="reg-fullName" placeholder="Иванов Иван Иванович"></div>
+      <div class="form-group"><label>Email</label><input type="email" id="reg-email" placeholder="name@gadgetmir.by" autocomplete="email"></div>
+      <div class="form-group"><label>Пароль</label><input type="password" id="reg-password" placeholder="Минимум 6 символов" autocomplete="new-password"></div>
+      <div class="form-group"><label>Роль</label>
+        <select id="reg-role">
+          <option value="manager">Менеджер</option>
+          <option value="surveyor">Замерщик</option>
+          <option value="foreman">Прораб</option>
+          <option value="rop">Руководитель</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="doRegister()">Создать аккаунт</button>
+      <div class="auth-switch">Уже есть аккаунт? <a onclick="showAuth('login')">Войти</a></div>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashboard" class="dashboard" style="display:none">
+    <div class="topbar">
+      <h1><span class="icon">📱</span> ООО «ГаджетМир»</h1>
+      <div class="topbar-right">
+        <div class="user-badge">
+          <div class="avatar" id="user-avatar"></div>
+          <div>
+            <div id="user-name" style="font-weight:600;font-size:14px"></div>
+            <div id="user-role-display" style="font-size:12px;color:var(--text-muted)"></div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="doLogout()">Выйти</button>
+      </div>
+    </div>
+    <div class="container">
+      <!-- Share link -->
+      <div class="share-link" id="share-block">
+        <span style="font-size:14px;color:var(--text-muted);white-space:nowrap">🔗 Ссылка для коллег:</span>
+        <input type="text" id="share-url" readonly>
+        <button class="btn btn-primary btn-sm" onclick="copyShareLink()">Копировать</button>
+      </div>
+
+      <div class="tabs">
+        <div class="tab active" onclick="showTab('deals')">Сделки</div>
+        <div class="tab" onclick="showTab('users')">Сотрудники</div>
+        <div class="tab" onclick="showTab('create-deal')">+ Сделка</div>
+        <div class="tab" onclick="showTab('create-user')">+ Сотрудник</div>
+      </div>
+
+      <div id="tab-deals" class="tab-content"><div class="grid" id="deals-grid"></div></div>
+
+      <div id="tab-users" class="tab-content" style="display:none">
+        <div class="card">
+          <h3>Сотрудники</h3>
+          <table>
+            <thead><tr><th>ФИО</th><th>Email</th><th>Роль</th><th>Телефон</th><th></th></tr></thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+          <div id="users-empty" class="empty"><div class="icon">👥</div>Нет сотрудников</div>
+        </div>
+      </div>
+
+      <div id="tab-create-deal" class="tab-content" style="display:none">
+        <div class="card">
+          <h3>Новая сделка</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div class="form-group"><label>ФИО клиента *</label><input id="deal-clientName" placeholder="Иванов И.И."></div>
+            <div class="form-group"><label>Телефон *</label><input id="deal-clientPhone" placeholder="+375 (29) 123-45-67"></div>
+          </div>
+          <div class="form-group"><label>Адрес объекта *</label><textarea id="deal-objectAddress" rows="2" placeholder="г. Минск, пр-т Независимости, д. 1"></textarea></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div class="form-group"><label>История покупок</label><input id="deal-purchaseHistory" placeholder="Товары в 2024"></div>
+            <div class="form-group"><label>Менеджер</label><select id="deal-managerId"><option value="">Не назначен</option></select></div>
+          </div>
+          <button class="btn btn-primary" onclick="createDeal()" style="margin-top:8px">Создать сделку</button>
+        </div>
+      </div>
+
+      <div id="tab-create-user" class="tab-content" style="display:none">
+        <div class="card">
+          <h3>Новый сотрудник</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div class="form-group"><label>ФИО *</label><input id="user-fullName" placeholder="Иванов Иван Иванович"></div>
+            <div class="form-group"><label>Телефон</label><input id="user-phone" placeholder="+375 (29) 123-45-67"></div>
+          </div>
+          <div class="form-group"><label>Роль *</label>
+            <select id="user-role">
+              <option value="manager">Менеджер</option>
+              <option value="surveyor">Замерщик</option>
+              <option value="foreman">Прораб</option>
+              <option value="rop">Руководитель</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="createUser()" style="margin-top:8px">Создать сотрудника</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deal Modal -->
+  <div class="modal-overlay" id="deal-modal" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <h2 id="modal-title">Сделка</h2>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal()" style="font-size:20px;padding:4px 10px">&times;</button>
+      </div>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Nav -->
+  <nav class="mobile-nav" id="mobile-nav">
+    <div class="nav-items">
+      <div class="nav-item active" onclick="showTab('deals')"><span class="nav-icon">📋</span><span>Сделки</span></div>
+      <div class="nav-item" onclick="showTab('users')"><span class="nav-icon">👥</span><span>Люди</span></div>
+      <div class="nav-item create-btn" onclick="showTab('create-deal')"><span class="nav-icon">+</span></div>
+      <div class="nav-item" onclick="showTab('create-user')"><span class="nav-icon">➕</span><span>Сотр.</span></div>
+      <div class="nav-item" onclick="doLogout()"><span class="nav-icon">🚪</span><span>Выход</span></div>
+    </div>
+  </nav>
+
+<script>
+const API = '/api';
+let authToken = localStorage.getItem('crm_token');
+const roleNames = { manager: 'Менеджер', surveyor: 'Замерщик', foreman: 'Прораб', rop: 'Руководитель' };
+const statusNames = {
+  new: 'Новая', in_progress: 'В работе', submission: 'Подача в банк',
+  agreement: 'Договорённость', not_needed: 'Ничего не надо', refusal_nd5: 'Отказ банка',
+  measurements_completed: 'Замеры выполнены', client_refused: 'Клиент отказался',
+  production: 'Заказ производится', in_transit: 'В пути', on_site: 'На месте',
+  work_in_progress: 'Работа идёт', work_completed: 'Завершена', deal_disruption: 'Срыв сделки',
+};
+let currentUser = null;
+
+function apiHeaders() { return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` }; }
+
+// ===== AUTH =====
+function showAuth(v) {
+  document.getElementById('auth-login').style.display = v === 'login' ? '' : 'none';
+  document.getElementById('auth-register').style.display = v === 'register' ? '' : 'none';
+}
+function showAuthError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg; el.style.display = 'block';
+  el.style.animation = 'none'; el.offsetHeight; el.style.animation = 'shake 0.4s';
+}
+async function doLogin() {
+  const email = document.getElementById('login-email').value;
+  const password = document.getElementById('login-password').value;
+  if (!email || !password) return showAuthError('login-error', 'Заполните все поля');
+  const res = await fetch(`${API}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+  const data = await res.json();
+  if (!res.ok) return showAuthError('login-error', data.error);
+  authToken = data.token; localStorage.setItem('crm_token', authToken);
+  currentUser = data.user; showDashboard();
+}
+async function doRegister() {
+  const fullName = document.getElementById('reg-fullName').value;
+  const email = document.getElementById('reg-email').value;
+  const password = document.getElementById('reg-password').value;
+  const role = document.getElementById('reg-role').value;
+  if (!fullName || !email || !password) return showAuthError('register-error', 'Заполните все поля');
+  if (password.length < 6) return showAuthError('register-error', 'Пароль минимум 6 символов');
+  const res = await fetch(`${API}/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, fullName, role }) });
+  const data = await res.json();
+  if (!res.ok) return showAuthError('register-error', data.error);
+  authToken = data.token; localStorage.setItem('crm_token', authToken);
+  currentUser = data.user; showDashboard();
+}
+async function doLogout() {
+  await fetch(`${API}/auth/logout`, { method: 'POST', headers: apiHeaders() });
+  authToken = null; localStorage.removeItem('crm_token'); currentUser = null;
+  document.getElementById('auth-screen').style.display = '';
+  document.getElementById('dashboard').style.display = 'none';
+  showAuth('login');
+}
+async function checkSession() {
+  if (!authToken) return;
+  const res = await fetch(`${API}/auth/me`, { headers: apiHeaders() });
+  if (res.ok) { const d = await res.json(); currentUser = d.user; showDashboard(); }
+  else { authToken = null; localStorage.removeItem('crm_token'); }
+}
+function showDashboard() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('dashboard').style.display = '';
+  document.getElementById('user-name').textContent = currentUser.fullName;
+  document.getElementById('user-role-display').textContent = roleNames[currentUser.role] || currentUser.role;
+  document.getElementById('user-avatar').textContent = currentUser.fullName.charAt(0);
+  document.getElementById('share-url').value = window.location.href;
+  loadDeals();
+}
+function copyShareLink() {
+  const inp = document.getElementById('share-url');
+  inp.select(); document.execCommand('copy');
+  const btn = inp.nextElementSibling;
+  btn.textContent = 'Скопировано!'; setTimeout(() => btn.textContent = 'Копировать', 2000);
+}
+
+// ===== TABS =====
+function showTab(tab) {
+  document.querySelectorAll('.tabs .tab').forEach(t => {
+    t.classList.toggle('active', t.textContent.includes(
+      tab === 'deals' ? 'Сделки' : tab === 'users' ? 'Сотрудники' : tab === 'create-deal' ? 'Сделка' : 'Сотрудник'
+    ));
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+  const el = document.getElementById('tab-' + tab);
+  el.style.display = '';
+  el.style.animation = 'none'; el.offsetHeight;
+  el.style.animation = 'fadeIn 0.35s cubic-bezier(0.16,1,0.3,1)';
+  // mobile nav active
+  const navMap = { deals: 0, users: 1, 'create-deal': 2, 'create-user': 3 };
+  document.querySelectorAll('.mobile-nav .nav-item').forEach((n, i) => n.classList.toggle('active', navMap[tab] === i));
+  if (tab === 'deals') loadDeals();
+  if (tab === 'users') loadUsers();
+  if (tab === 'create-deal') loadManagerSelect();
+}
+function getStatusClass(s) {
+  if (s === 'new') return 'status-new';
+  if (s === 'in_progress') return 'status-in_progress';
+  if (s === 'agreement') return 'status-agreement';
+  if (s === 'work_completed') return 'status-work_completed';
+  if (s === 'deal_disruption') return 'status-deal_disruption';
+  return 'status-default';
+}
+
+// ===== DEALS =====
+async function loadDeals() {
+  const res = await fetch(`${API}/deals`, { headers: apiHeaders() });
+  if (res.status === 401) return doLogout();
+  const deals = await res.json();
+  const grid = document.getElementById('deals-grid');
+  if (!deals.length) { grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><div class="icon">📋</div>Нет сделок. Создайте первую!</div>'; return; }
+  grid.innerHTML = deals.map(d => `
+    <div class="deal-card" onclick="openDeal('${d.id}')">
+      <div style="display:flex;justify-content:space-between;align-items:start">
+        <h4>${d.clientName}</h4>
+        <span class="status ${getStatusClass(d.status)}">${statusNames[d.status] || d.status}</span>
+      </div>
+      <p>📞 ${d.clientPhone}</p>
+      <p>📍 ${d.objectAddress}</p>
+      <p>👤 ${d.manager ? d.manager.fullName : 'Без менеджера'}</p>
+      <div class="amount">${d.creditAmount.toLocaleString()} BYN</div>
+    </div>
+  `).join('');
+}
+
+async function openDeal(id) {
+  const res = await fetch(`${API}/deals/${id}`, { headers: apiHeaders() });
+  if (res.status === 401) return doLogout();
+  const d = await res.json();
+  document.getElementById('modal-title').textContent = d.clientName;
+  document.getElementById('modal-content').innerHTML = `
+    <div class="section-title">Данные клиента</div>
+    <p style="margin-bottom:6px">📞 ${d.clientPhone}</p>
+    <p style="margin-bottom:6px">📍 ${d.objectAddress}</p>
+    <p style="margin-bottom:6px;color:var(--text-muted)">История: ${d.purchaseHistory || '—'}</p>
+    <div class="section-title">Статус</div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <span class="status ${getStatusClass(d.status)}" style="font-size:14px">${statusNames[d.status]}</span>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <select id="status-select" style="padding:8px 12px;border-radius:10px;background:var(--bg-glass);border:1px solid var(--border);color:var(--text);font-family:inherit">
+        ${Object.entries(statusNames).map(([k,v]) => `<option value="${k}" ${k===d.status?'selected':''}>${v}</option>`).join('')}
+      </select>
+      <button class="btn btn-primary btn-sm" onclick="updateDealStatus('${d.id}')">Изменить</button>
+    </div>
+    <div class="section-title">Ответственные</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+      <div class="cost-item"><div class="label">Менеджер</div><div style="font-size:14px;margin-top:4px">${d.manager ? d.manager.fullName : '—'}</div></div>
+      <div class="cost-item"><div class="label">Замерщик</div><div style="font-size:14px;margin-top:4px">${d.surveyor ? d.surveyor.fullName : '—'}</div></div>
+      <div class="cost-item"><div class="label">Прораб</div><div style="font-size:14px;margin-top:4px">${d.foreman ? d.foreman.fullName : '—'}</div></div>
+    </div>
+    <div class="section-title">Финансы</div>
+    <div class="costs">
+      <div class="cost-item"><div class="label">Кредит</div><div class="value">${d.creditAmount.toLocaleString()} BYN</div></div>
+      <div class="cost-item"><div class="label">Работы</div><div class="value">${d.laborCosts.toLocaleString()} BYN</div></div>
+      <div class="cost-item"><div class="label">Материалы</div><div class="value">${d.materialCosts.toLocaleString()} BYN</div></div>
+      <div class="cost-item"><div class="label">Комиссия</div><div class="value" style="color:${d.netCommission>=0?'var(--success)':'var(--danger)'}">${d.netCommission.toLocaleString()} BYN</div></div>
+    </div>
+    <div class="section-title">Редактирование финансов</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+      <div class="form-group"><label>Кредит BYN</label><input type="number" id="edit-credit" value="${d.creditAmount}"></div>
+      <div class="form-group"><label>Работы BYN</label><input type="number" id="edit-labor" value="${d.laborCosts}"></div>
+      <div class="form-group"><label>Материалы BYN</label><input type="number" id="edit-material" value="${d.materialCosts}"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn btn-primary btn-sm" onclick="updateDealFinance('${d.id}')">Сохранить</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteDeal('${d.id}')">Удалить сделку</button>
+    </div>
+    <div class="section-title">Комментарии (${d.comments ? d.comments.length : 0})</div>
+    <div id="comments-list">
+      ${(d.comments||[]).map(c => `
+        <div class="comment">
+          <div class="author">${c.user ? c.user.fullName : 'Неизвестный'}</div>
+          <div class="text">${c.commentText}</div>
+          <div class="date">${new Date(c.createdAt).toLocaleString('ru')}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div style="margin-top:12px">
+      <textarea id="new-comment" placeholder="Комментарий..." rows="2" style="width:100%;padding:10px 14px;border-radius:10px;background:var(--bg-glass);border:1px solid var(--border);color:var(--text);font-family:inherit;resize:vertical"></textarea>
+      <button class="btn btn-primary btn-sm" onclick="addComment('${d.id}')" style="margin-top:8px">Добавить</button>
+    </div>`;
+  document.getElementById('deal-modal').classList.add('active');
+}
+function closeModal() { document.getElementById('deal-modal').classList.remove('active'); }
+async function updateDealStatus(id) {
+  const status = document.getElementById('status-select').value;
+  const res = await fetch(`${API}/deals/${id}/status`, { method: 'PATCH', headers: apiHeaders(), body: JSON.stringify({ status }) });
+  const data = await res.json();
+  if (res.ok) { openDeal(id); loadDeals(); } else alert(data.error);
+}
+async function addComment(dealId) {
+  const text = document.getElementById('new-comment').value;
+  if (!text.trim()) return;
+  const users = await (await fetch(`${API}/users`, { headers: apiHeaders() })).json();
+  if (!users.length) { alert('Сначала создайте сотрудника'); return; }
+  await fetch(`${API}/deals/${dealId}/comments`, { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ userId: users[0].id, commentText: text }) });
+  openDeal(dealId);
+}
+async function updateDealFinance(id) {
+  await fetch(`${API}/deals/${id}`, { method: 'PATCH', headers: apiHeaders(), body: JSON.stringify({
+    creditAmount: parseFloat(document.getElementById('edit-credit').value) || 0,
+    laborCosts: parseFloat(document.getElementById('edit-labor').value) || 0,
+    materialCosts: parseFloat(document.getElementById('edit-material').value) || 0,
+  })});
+  openDeal(id); loadDeals();
+}
+async function deleteDeal(id) {
+  if (!confirm('Удалить сделку?')) return;
+  await fetch(`${API}/deals/${id}`, { method: 'DELETE', headers: apiHeaders() });
+  closeModal(); loadDeals();
+}
+async function createDeal() {
+  const clientName = document.getElementById('deal-clientName').value;
+  const clientPhone = document.getElementById('deal-clientPhone').value;
+  const objectAddress = document.getElementById('deal-objectAddress').value;
+  if (!clientName || !clientPhone || !objectAddress) return alert('Заполните обязательные поля');
+  await fetch(`${API}/deals`, { method: 'POST', headers: apiHeaders(), body: JSON.stringify({
+    clientName, clientPhone, objectAddress,
+    purchaseHistory: document.getElementById('deal-purchaseHistory').value,
+    managerId: document.getElementById('deal-managerId').value || null,
+  })});
+  ['deal-clientName','deal-clientPhone','deal-objectAddress','deal-purchaseHistory'].forEach(id => document.getElementById(id).value = '');
+  showTab('deals');
+}
+
+// ===== USERS =====
+async function loadUsers() {
+  const res = await fetch(`${API}/users`, { headers: apiHeaders() });
+  if (res.status === 401) return doLogout();
+  const users = await res.json();
+  const tbody = document.getElementById('users-tbody');
+  const empty = document.getElementById('users-empty');
+  if (!users.length) { tbody.innerHTML = ''; empty.style.display = ''; return; }
+  empty.style.display = 'none';
+  tbody.innerHTML = users.map(u => `
+    <tr>
+      <td style="font-weight:500">${u.fullName}</td>
+      <td style="color:var(--text-muted)">${u.email || '—'}</td>
+      <td>${roleNames[u.role] || u.role}</td>
+      <td>${u.phone || '—'}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteUser('${u.id}')">Удалить</button></td>
+    </tr>
+  `).join('');
+}
+async function loadManagerSelect() {
+  const res = await fetch(`${API}/users`, { headers: apiHeaders() });
+  if (res.status === 401) return doLogout();
+  const users = await res.json();
+  document.getElementById('deal-managerId').innerHTML = '<option value="">Не назначен</option>' +
+    users.filter(u => u.role === 'manager').map(u => `<option value="${u.id}">${u.fullName}</option>`).join('');
+}
+async function createUser() {
+  const fullName = document.getElementById('user-fullName').value;
+  const role = document.getElementById('user-role').value;
+  const phone = document.getElementById('user-phone').value;
+  if (!fullName) return alert('Введите ФИО');
+  await fetch(`${API}/users`, { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ fullName, role, phone }) });
+  document.getElementById('user-fullName').value = '';
+  document.getElementById('user-phone').value = '';
+  showTab('users');
+}
+async function deleteUser(id) {
+  if (!confirm('Удалить сотрудника?')) return;
+  await fetch(`${API}/users/${id}`, { method: 'DELETE', headers: apiHeaders() });
+  loadUsers();
+}
+
+document.getElementById('login-password').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+document.getElementById('reg-password').addEventListener('keydown', e => { if (e.key === 'Enter') doRegister(); });
+checkSession();
+</script>
+</body>
+</html>

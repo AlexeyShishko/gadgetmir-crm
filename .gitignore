@@ -1,0 +1,7 @@
+node_modules/
+*.log
+tunnel*
+lt-*
+sql/
+*-output.txt
+serveo-*
