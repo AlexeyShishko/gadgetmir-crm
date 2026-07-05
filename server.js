@@ -4,6 +4,7 @@ const { JSONFile } = require('lowdb/node');
 const { v4: uuidv4 } = require('uuid');
 const crypto = require('crypto');
 const path = require('path');
+const nodemailer = require('nodemailer');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -88,6 +89,60 @@ app.post('/api/auth/logout', requireAuth, (req, res) => {
 
 app.get('/api/auth/me', requireAuth, (req, res) => {
   res.json({ user: req.user });
+});
+
+// ==================== PASSWORD RESET ====================
+
+let resetCodes = {}; // { email: { code, expiresAt } }
+
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.GMAIL_USER,
+    pass: process.env.GMAIL_PASS,
+  },
+});
+
+app.post('/api/auth/forgot-password', async (req, res) => {
+  const { email } = req.body;
+  if (!email) return res.status(400).json({ error: 'Email обязателен' });
+  const account = db.data.accounts.find(a => a.email === email);
+  if (!account) return res.status(404).json({ error: 'Аккаунт не найден' });
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  resetCodes[email] = { code, expiresAt: Date.now() + 15 * 60 * 1000 };
+  try {
+    await transporter.sendMail({
+      from: process.env.GMAIL_USER,
+      to: email,
+      subject: 'ООО «ГаджетМир» — Сброс пароля',
+      html: `<div style="font-family:sans-serif;padding:20px">
+        <h2>Сброс пароля</h2>
+        <p>Ваш код для сброса пароля:</p>
+        <div style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#6366f1;margin:20px 0">${code}</div>
+        <p style="color:#888">Код действителен 15 минут.</p>
+      </div>`,
+    });
+    res.json({ ok: true, message: 'Код отправлен на email' });
+  } catch (err) {
+    console.error('Email send error:', err.message);
+    res.status(500).json({ error: 'Не удалось отправить письмо. Попробуйте позже.' });
+  }
+});
+
+app.post('/api/auth/reset-password', (req, res) => {
+  const { email, code, newPassword } = req.body;
+  if (!email || !code || !newPassword) return res.status(400).json({ error: 'Все поля обязательны' });
+  if (newPassword.length < 6) return res.status(400).json({ error: 'Пароль минимум 6 символов' });
+  const record = resetCodes[email];
+  if (!record) return res.status(400).json({ error: 'Запрос на сброс не найден. Запросите код заново.' });
+  if (Date.now() > record.expiresAt) { delete resetCodes[email]; return res.status(400).json({ error: 'Код истёк. Запросите заново.' }); }
+  if (record.code !== code) return res.status(400).json({ error: 'Неверный код' });
+  const account = db.data.accounts.find(a => a.email === email);
+  if (!account) return res.status(404).json({ error: 'Аккаунт не найден' });
+  account.password = hashPassword(newPassword);
+  db.write();
+  delete resetCodes[email];
+  res.json({ ok: true, message: 'Пароль изменён' });
 });
 
 // ==================== USERS ====================
