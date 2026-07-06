@@ -261,14 +261,16 @@
         <div class="tab active" onclick="showTab('deals')">Сделки</div>
         <div class="tab" onclick="showTab('users')">Сотрудники</div>
         <div class="tab" onclick="showTab('create-deal')">+ Сделка</div>
-        <div class="tab" onclick="showTab('create-user')">+ Сотрудник</div>
       </div>
 
       <div id="tab-deals" class="tab-content"><div class="grid" id="deals-grid"></div></div>
 
       <div id="tab-users" class="tab-content" style="display:none">
         <div class="card">
-          <h3>Сотрудники</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <h3 style="margin-bottom:0">Сотрудники</h3>
+            <button class="btn btn-primary btn-sm" onclick="showTab('create-user')">+ Добавить</button>
+          </div>
           <table>
             <thead><tr><th>ФИО</th><th>Email</th><th>Роль</th><th>Телефон</th><th></th></tr></thead>
             <tbody id="users-tbody"></tbody>
@@ -295,7 +297,10 @@
 
       <div id="tab-create-user" class="tab-content" style="display:none">
         <div class="card">
-          <h3>Новый сотрудник</h3>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+            <button class="btn btn-ghost btn-sm" onclick="showTab('users')" style="padding:6px 10px;font-size:16px">&larr;</button>
+            <h3 style="margin-bottom:0">Новый сотрудник</h3>
+          </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
             <div class="form-group"><label>ФИО *</label><input id="user-fullName" placeholder="Иванов Иван Иванович"></div>
             <div class="form-group"><label>Телефон</label><input id="user-phone" placeholder="+375 (29) 123-45-67"></div>
@@ -331,7 +336,6 @@
       <div class="nav-item active" onclick="showTab('deals')"><span class="nav-icon">📋</span><span>Сделки</span></div>
       <div class="nav-item" onclick="showTab('users')"><span class="nav-icon">👥</span><span>Люди</span></div>
       <div class="nav-item create-btn" onclick="showTab('create-deal')"><span class="nav-icon">+</span></div>
-      <div class="nav-item" onclick="showTab('create-user')"><span class="nav-icon">➕</span><span>Сотр.</span></div>
       <div class="nav-item" onclick="doLogout()"><span class="nav-icon">🚪</span><span>Выход</span></div>
     </div>
   </nav>
@@ -384,8 +388,10 @@ async function doRegister() {
   if (!res.ok) return showAuthError('register-error', data.error);
   authToken = data.token; localStorage.setItem('crm_token', authToken);
   currentUser = data.user; showDashboard();
+  showTab('create-user');
+  document.getElementById('user-fullName').value = fullName;
+  document.getElementById('user-role').value = role;
 }
-async function doForgotPassword() {
   const email = document.getElementById('forgot-email').value;
   if (!email) return showAuthError('forgot-error', 'Введите email');
   document.getElementById('forgot-error').style.display = 'none';
@@ -452,7 +458,7 @@ function showTab(tab) {
   el.style.animation = 'none'; el.offsetHeight;
   el.style.animation = 'fadeIn 0.35s cubic-bezier(0.16,1,0.3,1)';
   // mobile nav active
-  const navMap = { deals: 0, users: 1, 'create-deal': 2, 'create-user': 3 };
+  const navMap = { deals: 0, users: 1, 'create-deal': 2 };
   document.querySelectorAll('.mobile-nav .nav-item').forEach((n, i) => n.classList.toggle('active', navMap[tab] === i));
   if (tab === 'deals') loadDeals();
   if (tab === 'users') loadUsers();
